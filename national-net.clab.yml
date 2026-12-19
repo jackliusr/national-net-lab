@@ -1,0 +1,136 @@
+name: national-net
+
+topology:
+  kinds:
+    frr:
+      image: national-net-node:10.7.1
+      enforce-startup-config: true
+      daemons:
+        - bgpd
+        - ospfd
+    linux:
+      image: national-net-node:10.7.1
+
+  nodes:
+    # ---- Six core routers (AS 65000) ----
+    core1:
+      kind: frr
+      group: core
+      startup-config: configs/frr/core1.conf
+    core2:
+      kind: frr
+      group: core
+      startup-config: configs/frr/core2.conf
+    core3:
+      kind: frr
+      group: core
+      startup-config: configs/frr/core3.conf
+    core4:
+      kind: frr
+      group: core
+      startup-config: configs/frr/core4.conf
+    core5:
+      kind: frr
+      group: core
+      startup-config: configs/frr/core5.conf
+    core6:
+      kind: frr
+      group: core
+      startup-config: configs/frr/core6.conf
+
+    # ---- International gateways (eBGP AS 65101 / 65102) ----
+    gw1:
+      kind: frr
+      group: gateway
+      startup-config: configs/frr/gw1.conf
+    gw2:
+      kind: frr
+      group: gateway
+      startup-config: configs/frr/gw2.conf
+
+    # ---- Dual-homed regional networks (eBGP AS 65001-65004) ----
+    reg-north:
+      kind: frr
+      group: regional
+      startup-config: configs/frr/reg-north.conf
+    reg-south:
+      kind: frr
+      group: regional
+      startup-config: configs/frr/reg-south.conf
+    reg-east:
+      kind: frr
+      group: regional
+      startup-config: configs/frr/reg-east.conf
+    reg-west:
+      kind: frr
+      group: regional
+      startup-config: configs/frr/reg-west.conf
+
+    # ---- Regional customer hosts (iperf3 / ping endpoints) ----
+    host-north:
+      kind: linux
+      group: host
+      cmd: sleep infinity
+      exec:
+        - ip link set eth1 up
+        - ip addr replace 10.10.1.100/24 dev eth1
+        - ip route replace default via 10.10.1.1
+    host-south:
+      kind: linux
+      group: host
+      cmd: sleep infinity
+      exec:
+        - ip link set eth1 up
+        - ip addr replace 10.10.2.100/24 dev eth1
+        - ip route replace default via 10.10.2.1
+    host-east:
+      kind: linux
+      group: host
+      cmd: sleep infinity
+      exec:
+        - ip link set eth1 up
+        - ip addr replace 10.10.3.100/24 dev eth1
+        - ip route replace default via 10.10.3.1
+    host-west:
+      kind: linux
+      group: host
+      cmd: sleep infinity
+      exec:
+        - ip link set eth1 up
+        - ip addr replace 10.10.4.100/24 dev eth1
+        - ip route replace default via 10.10.4.1
+
+  links:
+    # Core ring plus hub spokes
+    - endpoints: ["core1:eth1", "core4:eth1"]
+    - endpoints: ["core1:eth2", "core3:eth1"]
+    - endpoints: ["core1:eth3", "core5:eth1"]
+    - endpoints: ["core2:eth1", "core4:eth2"]
+    - endpoints: ["core2:eth2", "core6:eth1"]
+    - endpoints: ["core2:eth3", "core5:eth2"]
+    - endpoints: ["core3:eth2", "core6:eth2"]
+    - endpoints: ["core3:eth3", "core5:eth3"]
+    - endpoints: ["core4:eth3", "core5:eth4"]
+    - endpoints: ["core5:eth5", "core6:eth3"]
+
+    # International gateway uplinks
+    - endpoints: ["core1:eth4", "gw1:eth1"]
+    - endpoints: ["core3:eth4", "gw1:eth2"]
+    - endpoints: ["core2:eth4", "gw2:eth1"]
+    - endpoints: ["core6:eth4", "gw2:eth2"]
+
+    # Regional provider edge uplinks
+    - endpoints: ["core1:eth5", "reg-north:eth1"]
+    - endpoints: ["core4:eth4", "reg-north:eth2"]
+    - endpoints: ["core2:eth5", "reg-south:eth1"]
+    - endpoints: ["core6:eth5", "reg-south:eth2"]
+    - endpoints: ["core3:eth5", "reg-east:eth1"]
+    - endpoints: ["core1:eth6", "reg-east:eth2"]
+    - endpoints: ["core4:eth5", "reg-west:eth1"]
+    - endpoints: ["core5:eth6", "reg-west:eth2"]
+
+    # Regional LAN segments
+    - endpoints: ["reg-north:eth3", "host-north:eth1"]
+    - endpoints: ["reg-south:eth3", "host-south:eth1"]
+    - endpoints: ["reg-east:eth3", "host-east:eth1"]
+    - endpoints: ["reg-west:eth3", "host-west:eth1"]

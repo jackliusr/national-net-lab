@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+clab-national-net/
+results/*
+!results/.gitkeep
